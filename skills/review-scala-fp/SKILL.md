@@ -1,6 +1,6 @@
 ---
 name: review-scala-fp
-description: Senior FP-Scala code review across idiomatic style, type system (ADTs), concurrency (Future/ZIO/Cats-Effect), resource management, and readability. Runs five reviewers in parallel against the current branch diff vs main, or against a specified GitHub PR. Prints findings inline; optionally writes todo files.
+description: Senior FP-Scala code review across idiomatic style, type system (ADTs), concurrency (Future/ZIO/Cats-Effect), resource management, and readability. Runs five reviewers in parallel against uncommitted changes vs main, or against a specified GitHub PR. Prints findings inline; optionally writes todo files.
 argument-hint: "[PR#]"
 allowed-tools: Agent, Read, Bash, Glob, Grep, Write, AskUserQuestion
 ---
@@ -13,7 +13,7 @@ Act as a senior Scala developer with a focus on functional programming. Review t
 
 Inspect `$ARGUMENTS`:
 
-- **No argument** → review the current branch diff vs `main`. Run in parallel:
+- **No argument** → review uncommitted changes vs `main`. Run in parallel:
   - `git diff main` (tracked changes vs main)
   - `git ls-files --others --exclude-standard` (untracked files)
   - For each untracked file, read its full content with the Read tool.
@@ -80,7 +80,7 @@ Print the findings inline using this structure:
 ```
 ## Scala FP Review
 
-**Scope:** <branch diff vs main | PR #N: "<title>">
+**Scope:** <uncommitted vs main | PR #N: "<title>">
 **Effect library:** <detected or "unknown">
 **Findings:** <count> total — p1: <n>, p2: <n>, p3: <n>
 
@@ -103,7 +103,7 @@ Print the findings inline using this structure:
 ...
 ```
 
-Include all five sections. For any section with no findings, print `No findings.` If every section is empty, print "No findings — changes look clean across all five concerns." and stop.
+Omit any section whose reviewer returned `NO_FINDINGS`. If every section is empty, print "No findings — changes look clean across all five concerns." and stop.
 
 ## Step 4: Offer to persist
 
@@ -147,7 +147,7 @@ dependencies: []
 {suggestion}
 
 ## Source
-`/review-scala-fp` on {today's date} — {scope: branch diff vs main | PR #N}
+`/review-scala-fp` on {today's date} — {scope: uncommitted vs main | PR #N}
 ```
 
 For merged findings, use the `primary_concern` tag in frontmatter and include all reviewer tags in `tags`.
