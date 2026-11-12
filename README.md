@@ -23,7 +23,16 @@ bin/vendor update NAME [REF]                # re-copy, then review `git diff ven
 bin/vendor verify                           # which committed copies drift from their pinned commit
 ```
 
-Skills run with the agent's permissions, so read the diff of every add and update before committing it. Keep local changes out of `vendor/`: `update` overwrites them. To customise a third-party skill, copy it into `skills/` under its own name and drop the vendored one.
+Updating:
+
+1. `bin/vendor check` to see what moved upstream.
+2. `bin/vendor update NAME` (or `NAME <sha-or-tag>`) copies upstream over `vendor/NAME` and repins `third-party.tsv`.
+3. `git diff vendor/NAME third-party.tsv`. Skills run with the agent's permissions, so read the diff of every add and update.
+4. Commit to accept, or `git checkout -- vendor/NAME third-party.tsv` to reject.
+
+The installed links point into this repo, so an update is live as soon as the files change; only an added or removed skill needs `bin/install` again.
+
+Keep local changes out of `vendor/`: `update` overwrites them. To customise a third-party skill, copy it into `skills/` under its own name and drop the vendored one.
 
 ## Writing skills for both agents
 
