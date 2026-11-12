@@ -20,6 +20,7 @@ git clone <remote> ~/.repos/agent-skills
 bin/vendor add NAME OWNER/REPO PATH [REF]   # REF defaults to upstream HEAD
 bin/vendor check                            # which skills changed upstream
 bin/vendor update NAME [REF]                # re-copy, then review `git diff vendor/NAME` and commit
+bin/vendor remove NAME                      # delete it, drop its row, unlink it from both agents
 bin/vendor verify                           # which committed copies drift from their pinned commit
 ```
 

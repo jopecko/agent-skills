@@ -3,10 +3,11 @@
 #
 #   bin/vendor add NAME OWNER/REPO PATH [REF]   copy PATH at REF (default: upstream HEAD) into vendor/NAME
 #   bin/vendor update NAME [REF]                re-copy NAME at REF (default: upstream HEAD)
+#   bin/vendor remove NAME                      delete vendor/NAME and its manifest row, then unlink it
 #   bin/vendor check                            list skills whose upstream HEAD differs from the pinned copy
 #   bin/vendor verify                           list skills whose committed files differ from the pinned ref
 #
-# add/update leave the result uncommitted so `git diff vendor/NAME` can be reviewed before committing.
+# add/update/remove leave the result uncommitted so it can be reviewed before committing.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -70,6 +71,15 @@ case ${1:-} in
     IFS=$'\t' read -r _ src path _ <<< "$(row "$2")"
     [[ -n ${src:-} ]] || die "$2 is not in $manifest"
     copy "$2" "$src" "$path" "${3:-HEAD}" ;;
+  remove)
+    [[ $# -eq 2 ]] || die "usage: bin/vendor remove NAME"
+    [[ -n $(row "$2") ]] || die "$2 is not in $manifest"
+    rm -rf "${repo:?}/vendor/$2"
+    tmp=$(mktemp)
+    awk -F'\t' -v n="$2" '$1 != n' "$manifest" > "$tmp" && mv "$tmp" "$manifest"
+    echo "removed $2"
+    # the agents' links into vendor/NAME now dangle; install prunes them
+    "$repo/bin/install" ;;
   check)
     for n in $(names); do
       compare_tree "$n" HEAD && echo "current  $n" || echo "UPSTREAM CHANGED  $n  (bin/vendor update $n, then git diff)"
