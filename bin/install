@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Symlink every skill in skills/ and vendor/ into each agent's user skill dir.
+# Usage: bin/install [--replace]
+#   --replace  move a pre-existing, non-symlinked skill dir aside into a backup before linking
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+targets=("$HOME/.claude/skills" "$HOME/.agents/skills")
+backup="$HOME/.local/state/agent-skills/backup/$(date +%Y%m%dT%H%M%S)"
+replace=false
+[[ ${1:-} == --replace ]] && replace=true
+
+for target in "${targets[@]}"; do
+  mkdir -p "$target"
+
+  for link in "$target"/*; do
+    [[ -L $link && $(readlink "$link") == "$repo"/* && ! -e $link ]] || continue
+    rm "$link"
+    echo "pruned  $link"
+  done
+
+  for src in "$repo"/skills/*/ "$repo"/vendor/*/; do
+    [[ -d $src ]] || continue
+    src=${src%/}
+    dest="$target/$(basename "$src")"
+    if [[ -L $dest && $(readlink "$dest") == "$src" ]]; then
+      continue
+    fi
+    if [[ -e $dest || -L $dest ]]; then
+      if ! $replace; then
+        echo "skipped $dest (exists; rerun with --replace to back it up and link)" >&2
+        continue
+      fi
+      agent_backup="$backup/$(basename "$(dirname "$target")")"
+      mkdir -p "$agent_backup"
+      mv "$dest" "$agent_backup/"
+      echo "backed up $dest -> $agent_backup/"
+    fi
+    ln -s "$src" "$dest"
+    echo "linked  $dest"
+  done
+done

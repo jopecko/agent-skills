@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Manage third-party skills copied into vendor/ and pinned in third-party.tsv.
+#
+#   bin/vendor add NAME OWNER/REPO PATH [REF]   copy PATH at REF (default: upstream HEAD) into vendor/NAME
+#   bin/vendor update NAME [REF]                re-copy NAME at REF (default: upstream HEAD)
+#   bin/vendor check                            list skills whose upstream HEAD differs from the pinned copy
+#   bin/vendor verify                           list skills whose committed files differ from the pinned ref
+#
+# add/update leave the result uncommitted so `git diff vendor/NAME` can be reviewed before committing.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+manifest="$repo/third-party.tsv"
+
+die() { echo "$*" >&2; exit 1; }
+
+# fetch OWNER/REPO REF -> prints "<tmpdir> <sha>"; blobs load lazily, so only the skill's files are downloaded
+fetch() {
+  local tmp
+  tmp=$(mktemp -d)
+  git -C "$tmp" init -q
+  git -C "$tmp" fetch -q --depth 1 --filter=blob:none "https://github.com/$1.git" "$2"
+  echo "$tmp $(git -C "$tmp" rev-parse FETCH_HEAD)"
+}
+
+row() { awk -F'\t' -v n="$1" '$1 == n' "$manifest"; }
+
+upsert() {
+  local name=$1 src=$2 path=$3 sha=$4 tmp
+  tmp=$(mktemp)
+  awk -F'\t' -v n="$name" '$1 != n' "$manifest" > "$tmp"
+  printf '%s\t%s\t%s\t%s\n' "$name" "$src" "$path" "$sha" >> "$tmp"
+  { head -1 "$tmp"; tail -n +2 "$tmp" | sort; } > "$manifest"
+  rm "$tmp"
+}
+
+copy() {
+  local name=$1 src=$2 path=$3 ref=${4:-HEAD} tmp sha
+  read -r tmp sha < <(fetch "$src" "$ref")
+  [[ -n ${sha:-} ]] || die "could not fetch $src@$ref"
+  git -C "$tmp" cat-file -e "FETCH_HEAD:$path" 2>/dev/null || die "$path not found in $src@$ref"
+  git -C "$tmp" checkout -q FETCH_HEAD -- "$path"
+  rm -rf "${repo:?}/vendor/$name"
+  cp -R "$tmp/$path" "$repo/vendor/$name"
+  rm -rf "$tmp"
+  upsert "$name" "$src" "$path" "$sha"
+  echo "$name <- $src/$path @ ${sha:0:12}"
+}
+
+# compare_tree NAME REF -> 0 when vendor/NAME's committed tree equals upstream PATH at REF
+compare_tree() {
+  local name=$1 ref=$2 src path tmp sha local_tree upstream_tree
+  IFS=$'\t' read -r _ src path _ <<< "$(row "$name")"
+  read -r tmp sha < <(fetch "$src" "$ref")
+  [[ -n ${sha:-} ]] || die "could not fetch $src@$ref"
+  local_tree=$(git -C "$repo" rev-parse "HEAD:vendor/$name")
+  upstream_tree=$(git -C "$tmp" rev-parse "FETCH_HEAD:$path")
+  rm -rf "$tmp"
+  [[ $upstream_tree == "$local_tree" ]]
+}
+
+names() { tail -n +2 "$manifest" | cut -f1; }
+
+case ${1:-} in
+  add)
+    [[ $# -ge 4 ]] || die "usage: bin/vendor add NAME OWNER/REPO PATH [REF]"
+    copy "$2" "$3" "$4" "${5:-HEAD}" ;;
+  update)
+    [[ $# -ge 2 ]] || die "usage: bin/vendor update NAME [REF]"
+    IFS=$'\t' read -r _ src path _ <<< "$(row "$2")"
+    [[ -n ${src:-} ]] || die "$2 is not in $manifest"
+    copy "$2" "$src" "$path" "${3:-HEAD}" ;;
+  check)
+    for n in $(names); do
+      compare_tree "$n" HEAD && echo "current  $n" || echo "UPSTREAM CHANGED  $n  (bin/vendor update $n, then git diff)"
+    done ;;
+  verify)
+    for n in $(names); do
+      pinned=$(row "$n" | cut -f4)
+      compare_tree "$n" "$pinned" && echo "pristine  $n" || echo "LOCALLY MODIFIED  $n"
+    done ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
