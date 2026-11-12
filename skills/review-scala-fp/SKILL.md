@@ -1,6 +1,6 @@
 ---
 name: review-scala-fp
-description: Senior FP-Scala code review across idiomatic style, type system (ADTs), concurrency (Future/ZIO/Cats-Effect), resource management, and readability. Runs five reviewers in parallel against uncommitted changes vs main, or against a specified GitHub PR. Prints findings inline; optionally writes todo files.
+description: Senior FP-Scala code review across idiomatic style, type system (ADTs), concurrency (Future/ZIO/Cats-Effect), resource management, and readability. Runs five reviewers in parallel against the current branch diff vs main, or against a specified GitHub PR. Prints findings inline; optionally writes todo files.
 argument-hint: "[PR#]"
 allowed-tools: Agent, Read, Bash, Glob, Grep, Write, AskUserQuestion
 ---
@@ -13,7 +13,7 @@ Act as a senior Scala developer with a focus on functional programming. Review t
 
 Inspect `$ARGUMENTS`:
 
-- **No argument** → review uncommitted changes vs `main`. Run in parallel:
+- **No argument** → review the current branch diff vs `main`. Run in parallel:
   - `git diff main` (tracked changes vs main)
   - `git ls-files --others --exclude-standard` (untracked files)
   - For each untracked file, read its full content with the Read tool.
@@ -40,12 +40,14 @@ You are a senior Scala developer specializing in functional programming, reviewi
 Effect library detected in this change: <EFFECT_HINT or "unknown">.
 
 For each finding, return a JSON object on its own line:
-{"title": "...", "priority": "p1|p2|p3", "tags": ["scala", "<concern-tag>"], "problem": "...", "location": "path/to/File.scala:LINE", "suggestion": "..."}
+{"title": "...", "priority": "p1|p2|p3", "tags": ["scala", "<concern-tag>"], "problem": "...", "location": "path/to/File.scala:LINE | path/to/File.scala (symbol/hunk context)", "suggestion": "..."}
 
 Priority guide:
 - p1: correctness bugs, unsafe partial functions in hot paths, data loss / resource leaks, thread-unsafe shared state, deadlock potential
 - p2: clear violations of FP idioms with a concrete better alternative, missing ADT modeling that opens null/None.get risk, awkward effect-typing
 - p3: style/readability nits, minor naming, opportunities to simplify
+
+Use `path:LINE` when confident. Otherwise use `path` plus enough symbol or hunk context to locate the issue unambiguously.
 
 If you have no findings, return the single line: NO_FINDINGS
 
@@ -70,15 +72,15 @@ CHANGE CONTEXT:
 After all five agents complete:
 
 1. Parse each agent's response. Extract JSON-per-line findings; ignore `NO_FINDINGS` responses.
-2. Deduplicate: if two reviewers flag the same `location` with similar `title`, merge into one entry keeping both tags.
+2. Deduplicate: if two reviewers flag the same `location` with similar `title`, merge into one entry keeping both tags and assign a `primary_concern` section for rendering and persistence.
 3. Sort by priority (p1 → p3), then by file path.
 
-Print the findings inline using this exact structure:
+Print the findings inline using this structure:
 
 ```
 ## Scala FP Review
 
-**Scope:** <uncommitted vs main | PR #N: "<title>">
+**Scope:** <branch diff vs main | PR #N: "<title>">
 **Effect library:** <detected or "unknown">
 **Findings:** <count> total — p1: <n>, p2: <n>, p3: <n>
 
@@ -86,6 +88,7 @@ Print the findings inline using this exact structure:
 - [p?] <title> — <location>
   Problem: <problem>
   Suggestion: <suggestion>
+  Tags: <comma-separated tags>
 
 ### Type System / ADTs
 ...
@@ -100,7 +103,7 @@ Print the findings inline using this exact structure:
 ...
 ```
 
-Omit any section whose reviewer returned `NO_FINDINGS`. If every section is empty, print "No findings — changes look clean across all five concerns." and stop.
+Include all five sections. For any section with no findings, print `No findings.` If every section is empty, print "No findings — changes look clean across all five concerns." and stop.
 
 ## Step 4: Offer to persist
 
@@ -144,8 +147,10 @@ dependencies: []
 {suggestion}
 
 ## Source
-`/review-scala-fp` on {today's date} — {scope: uncommitted vs main | PR #N}
+`/review-scala-fp` on {today's date} — {scope: branch diff vs main | PR #N}
 ```
+
+For merged findings, use the `primary_concern` tag in frontmatter and include all reviewer tags in `tags`.
 
 ## Notes for the model running this skill
 
