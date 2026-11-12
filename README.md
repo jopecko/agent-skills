@@ -12,7 +12,7 @@ git clone <remote> ~/.repos/agent-skills
 ~/.repos/agent-skills/bin/install
 ```
 
-`bin/install` symlinks each skill into `~/.claude/skills/` (Claude Code) and `~/.agents/skills/` (Codex). It links skills one by one because both dirs also hold skills managed elsewhere: claude.ai sync (`~/.claude/skills/synced/`) and packages such as Homebrew `peon-ping`. A dir that already exists is skipped; `--replace` moves it to `~/.local/state/agent-skills/backup/` first. Rerun after adding or removing a skill: it also prunes links to deleted ones.
+`bin/install` symlinks each skill into `~/.claude/skills/` (Claude Code) and `~/.agents/skills/` (Codex). It links skills one by one because both dirs also hold skills managed elsewhere: claude.ai sync (`~/.claude/skills/synced/`) and packages such as Homebrew `peon-ping`. A dir that already exists is skipped; `--replace` moves it to `~/.local/state/agent-skills/backup/` first. Rerun after adding or removing a skill: it also prunes links to deleted ones. Pass other skill repos as arguments to link them too (`bin/install ~/.repos/agent-skills ~/.repos/agent-skills-work`); they need only a `skills/` dir.
 
 ## Third-party skills
 

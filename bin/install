@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# Symlink every skill in skills/ and vendor/ into each agent's user skill dir.
-# Usage: bin/install [--replace]
+# Symlink every skill in each repo's skills/ and vendor/ into each agent's user skill dir.
+# Usage: bin/install [--replace] [REPO...]
+#   REPO       skill repos to link (default: this one)
 #   --replace  move a pre-existing, non-symlinked skill dir aside into a backup before linking
 set -euo pipefail
 
-repo=$(cd "$(dirname "$0")/.." && pwd)
 targets=("$HOME/.claude/skills" "$HOME/.agents/skills")
 backup="$HOME/.local/state/agent-skills/backup/$(date +%Y%m%dT%H%M%S)"
 replace=false
-[[ ${1:-} == --replace ]] && replace=true
+if [[ ${1:-} == --replace ]]; then
+  replace=true
+  shift
+fi
+repos=("$@")
+[[ ${#repos[@]} -gt 0 ]] || repos=("$(dirname "$0")/..")
 
-for target in "${targets[@]}"; do
+link_repo() {
+  local repo=$1 target=$2 link src dest agent_backup
   mkdir -p "$target"
 
   for link in "$target"/*; do
@@ -38,5 +44,12 @@ for target in "${targets[@]}"; do
     fi
     ln -s "$src" "$dest"
     echo "linked  $dest"
+  done
+}
+
+for repo in "${repos[@]}"; do
+  repo=$(cd "$repo" && pwd)
+  for target in "${targets[@]}"; do
+    link_repo "$repo" "$target"
   done
 done
