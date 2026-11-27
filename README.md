@@ -31,6 +31,13 @@ Adding:
 3. `git add vendor/NAME third-party.tsv && git diff --cached`. The files are new, so plain `git diff` shows nothing. Read all of it, scripts included.
 4. Commit, then `bin/install` to link it.
 
+Skills that say to install with `npx`: do not run the `npx` command. It runs unpinned code as you before you can read it, and its copy goes outside this repo. Most of these installers only copy a folder from a GitHub repo, so use `bin/vendor add` for that repo and folder. Some packages also install a CLI, an MCP server or a build step that the skill needs. For those:
+
+1. Read the package source first. `npm pack --ignore-scripts PKG` in an empty dir gets the files without running them.
+2. Install the tool the skill needs on its own, at a pinned version.
+3. Vendor only the skill folder.
+4. If the skill cannot work without code that the `npx` package runs, stop and ask before you install it.
+
 Updating:
 
 1. `bin/vendor check` to see what moved upstream.
