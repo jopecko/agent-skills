@@ -27,7 +27,7 @@ bin/vendor verify                           # which committed copies drift from 
 Adding:
 
 1. Find the skill's folder (the one holding `SKILL.md`) in the upstream GitHub repo, e.g. `skills/productivity/writing-for-agents` in `mattpocock/skills`.
-2. `bin/vendor add writing-for-agents mattpocock/skills skills/productivity/writing-for-agents`. NAME is the folder name it gets here and in the agents' skill dirs. Keep it equal to the `name:` in `SKILL.md`.
+2. `bin/vendor add writing-for-agents mattpocock/skills skills/productivity/writing-for-agents`. NAME is the folder name it gets here and in the agents' skill dirs. Keep it equal to the `name:` in `SKILL.md`. `add` stops if NAME is already a skill in this repo or an agent's skill dir, or is in `builtin-skills.txt`.
 3. `git add vendor/NAME third-party.tsv && git diff --cached`. The files are new, so plain `git diff` shows nothing. Read all of it, scripts included.
 4. Commit, then `bin/install` to link it.
 

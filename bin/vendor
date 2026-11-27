@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Manage third-party skills copied into vendor/ and pinned in third-party.tsv.
 #
-#   bin/vendor add NAME OWNER/REPO PATH [REF]   copy PATH at REF (default: upstream HEAD) into vendor/NAME
+#   bin/vendor add NAME OWNER/REPO PATH [REF]   copy PATH at REF (default: upstream HEAD) into vendor/NAME;
+#                                               stops if NAME is a skill here, in an agent dir, or in builtin-skills.txt
 #   bin/vendor update NAME [REF]                re-copy NAME at REF (default: upstream HEAD)
 #   bin/vendor remove NAME                      delete vendor/NAME and its manifest row, then unlink it
 #   bin/vendor check                            list skills whose upstream HEAD differs from the pinned copy
@@ -12,6 +13,7 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 manifest="$repo/third-party.tsv"
+builtins="$repo/builtin-skills.txt"
 
 die() { echo "$*" >&2; exit 1; }
 
@@ -62,9 +64,23 @@ compare_tree() {
 
 names() { tail -n +2 "$manifest" | cut -f1; }
 
+# name_uses NAME -> prints each place that already uses NAME, nothing when it is free
+name_uses() {
+  local name=$1 dir
+  if [[ -n $(row "$name") ]]; then echo "$manifest"; fi
+  for dir in "$repo/skills" "$repo/vendor" "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME"/.claude/skills/synced/*; do
+    if [[ -e $dir/$name || -L $dir/$name ]]; then echo "$dir/$name"; fi
+  done
+  if grep -v '^#' "$builtins" | grep -qxF "$name"; then echo "$builtins"; fi
+}
+
 case ${1:-} in
   add)
     [[ $# -ge 4 ]] || die "usage: bin/vendor add NAME OWNER/REPO PATH [REF]"
+    uses=$(name_uses "$2")
+    [[ -z $uses ]] || die "$2 is already in use:
+$uses
+Give the skill another NAME. To get a new copy of a vendored skill, use update."
     copy "$2" "$3" "$4" "${5:-HEAD}" ;;
   update)
     [[ $# -ge 2 ]] || die "usage: bin/vendor update NAME [REF]"
@@ -89,5 +105,5 @@ case ${1:-} in
       pinned=$(row "$n" | cut -f4)
       compare_tree "$n" "$pinned" && echo "pristine  $n" || echo "LOCALLY MODIFIED  $n"
     done ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
