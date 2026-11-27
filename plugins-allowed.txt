@@ -1,0 +1,5 @@
+# Skills that agents load as plugins. A plugin can run code with no prompt from you: hooks, MCP servers, subagents.
+# bin/install links a skill with .claude-plugin/, .codex-plugin/, hooks/hooks.json or .mcp.json only when it is listed here.
+# Add a name only after you read its hooks, servers and subagents.
+asd-ste100
+egm

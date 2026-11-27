@@ -4,6 +4,7 @@
 #   REPO       skill repos to link (default: this one)
 #   --replace  move a pre-existing, non-symlinked skill dir aside into a backup before linking
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 targets=("$HOME/.claude/skills" "$HOME/.agents/skills")
 backup="$HOME/.local/state/agent-skills/backup/$(date +%Y%m%dT%H%M%S)"
@@ -29,6 +30,15 @@ link_repo() {
     [[ -d $src ]] || continue
     src=${src%/}
     dest="$target/$(basename "$src")"
+    if [[ -n $(plugin_parts "$src") ]] && ! plugin_allowed "$repo" "$(basename "$src")"; then
+      if [[ -L $dest && $(readlink "$dest") == "$src" ]]; then
+        rm "$dest"
+        echo "unlinked $dest (a plugin that $repo/plugins-allowed.txt does not list)" >&2
+      else
+        echo "blocked $dest (a plugin that $repo/plugins-allowed.txt does not list)" >&2
+      fi
+      continue
+    fi
     if [[ -L $dest && $(readlink "$dest") == "$src" ]]; then
       continue
     fi

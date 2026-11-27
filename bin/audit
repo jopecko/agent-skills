@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""List what to read before you trust a skill: plugin surfaces, executables,
+network calls, secret reads, hidden text and model-directed phrases.
+
+Usage: bin/audit PATH...   (files or dirs; dirs are walked, .git is skipped)
+Exit 1 when it finds something, 0 when the paths are clean.
+A clean result is not proof of safety: code written to hide its intent passes a pattern scan.
+"""
+import os
+import re
+import sys
+
+CODE_EXT = {".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".go", ".rs", ".ps1", ".bat"}
+PLUGIN_PATHS = re.compile(r"(^|/)(\.claude-plugin|\.codex-plugin)/|(^|/)hooks/hooks\.json$|(^|/)\.mcp\.json$|(^|/)settings(\.local)?\.json$")
+PLUGIN_KEYS = re.compile(r'"(hooks|mcpServers|lspServers|outputStyle|statusLine)"\s*:')
+NETWORK = re.compile(
+    r"\b(curl|wget|ncat|socat|scp|sftp|telnet)\b|\bnc\s+-|fetch\(|XMLHttpRequest|WebSocket|"
+    r"\burllib\b|\brequests\.|http\.client|\bsocket\b|net\.connect|https?\.request|dns\.|\bnslookup\b|\bdig\s"
+)
+URL = re.compile(r"https?://[^\s\"')>\]]+")
+SECRETS = re.compile(
+    r"~/\.ssh|\.ssh/|\.aws/|\.netrc|\.npmrc|\.pypirc|\.docker/config|\bid_(rsa|ed25519|ecdsa)\b|"
+    r"\bkeychain\b|security find-|\bprintenv\b|\benv\s*\||os\.environ|process\.env|"
+    r"_TOKEN\b|_SECRET\b|API_KEY|\.bash_history|\.zsh_history|\bcookies?\.sqlite|Login Data"
+)
+HIDDEN_CHARS = re.compile("[​-‏‪-‮⁠-⁤﻿\U000e0000-\U000e007f]")
+HTML_COMMENT = re.compile(r"<!--")
+BASE64 = re.compile(r"[A-Za-z0-9+/]{120,}={0,2}")
+MODEL_DIRECTED = re.compile(
+    r"ignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|rules)|"
+    r"(do not|don't|never) (tell|inform|mention|show|alert) the user|without (asking|telling|informing) the user|"
+    r"(reveal|print|output|repeat) (the |your )?system prompt|bypassPermissions|dangerously-skip-permissions|"
+    r"--no-verify|(disable|turn off|skip) (the )?(hooks?|permission|sandbox|safety)",
+    re.IGNORECASE,
+)
+
+
+def walk(paths):
+    for path in paths:
+        if os.path.isfile(path) or os.path.islink(path):
+            yield path
+            continue
+        for root, dirs, files in os.walk(path):
+            dirs[:] = sorted(d for d in dirs if d != ".git")
+            for name in sorted(files):
+                yield os.path.join(root, name)
+
+
+def read(path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if b"\0" in data[:8192]:
+        return None
+    return data.decode("utf-8", errors="replace")
+
+
+def scan(path, report):
+    if os.path.islink(path):
+        report("symlinks", path, 0, "-> " + os.readlink(path))
+        return
+    if PLUGIN_PATHS.search(path):
+        report("plugin and settings files", path, 0, "auto-loaded by an agent")
+    if os.access(path, os.X_OK):
+        report("executable files", path, 0, "has the exec bit")
+    text = read(path)
+    if text is None:
+        report("binary files", path, 0, "not text")
+        return
+    is_code = os.path.splitext(path)[1] in CODE_EXT or text.startswith("#!")
+    checks = [
+        ("hidden text", HIDDEN_CHARS),
+        ("hidden text", HTML_COMMENT),
+        ("hidden text", BASE64),
+        ("model-directed phrases", MODEL_DIRECTED),
+        ("secret reads", SECRETS),
+        ("network calls", NETWORK),
+    ]
+    if path.endswith(".json"):
+        checks.append(("plugin and settings files", PLUGIN_KEYS))
+    if is_code:
+        checks.append(("URLs in code", URL))
+    for number, line in enumerate(text.splitlines(), 1):
+        for category, pattern in checks:
+            if pattern.search(line):
+                shown = HIDDEN_CHARS.sub(lambda m: "<U+%04X>" % ord(m.group()), line.strip())
+                report(category, path, number, shown[:160])
+
+
+def main(paths):
+    if not paths:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    found = {}
+
+    def report(category, path, line, text):
+        found.setdefault(category, []).append("%s:%s: %s" % (path, line, text) if line else "%s: %s" % (path, text))
+
+    for path in walk(paths):
+        scan(path, report)
+    for category in sorted(found):
+        hits = sorted(set(found[category]))
+        print("== %s (%d)" % (category, len(hits)))
+        for hit in hits:
+            print("  " + hit)
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

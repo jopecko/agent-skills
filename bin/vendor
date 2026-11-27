@@ -6,15 +6,18 @@
 #                                               PATH "." copies the whole repo, for a plugin whose skills use files outside skills/
 #   bin/vendor update NAME [REF]                re-copy NAME at REF (default: upstream HEAD)
 #   bin/vendor remove NAME                      delete vendor/NAME and its manifest row, then unlink it
+#   bin/vendor audit [NAME]                     list what to read before you trust NAME (default: every skill)
 #   bin/vendor check                            list skills whose upstream HEAD differs from the pinned copy
 #   bin/vendor verify                           list skills whose committed files differ from the pinned ref
 #
 # add/update/remove leave the result uncommitted so it can be reviewed before committing.
+# add/update audit the changed files, and stop on a plugin that plugins-allowed.txt does not list.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 manifest="$repo/third-party.tsv"
 builtins="$repo/builtin-skills.txt"
+source "$repo/bin/lib.sh"
 
 die() { echo "$*" >&2; exit 1; }
 
@@ -53,6 +56,37 @@ copy() {
   rm -rf "$tmp"
   upsert "$name" "$src" "$path" "$sha"
   echo "$name <- $src/$path @ ${sha:0:12}"
+  audit_changes "$name"
+  guard_plugin "$name"
+}
+
+audit_changes() {
+  local changed
+  changed=$(git -C "$repo" status --porcelain --untracked-files=all -- "vendor/$1" | awk '$1 != "D" { print substr($0, 4) }')
+  [[ -n $changed ]] || return 0
+  if (cd "$repo" && echo "$changed" | tr '\n' '\0' | xargs -0 "$repo/bin/audit"); then
+    echo "audit: no findings in the changed files"
+  else
+    echo "audit: read each finding above in the diff before you commit"
+  fi
+}
+
+# The agents' links point into vendor/, so a copy that turns into a plugin is live at once; unlink it until it is allowed.
+guard_plugin() {
+  local name=$1 parts link
+  parts=$(plugin_parts "$repo/vendor/$name")
+  [[ -n $parts ]] || return 0
+  if plugin_allowed "$repo" "$name"; then return 0; fi
+  for link in "$HOME/.claude/skills/$name" "$HOME/.agents/skills/$name"; do
+    if [[ -L $link && $(readlink "$link") == "$repo/vendor/$name" ]]; then
+      rm "$link"
+      echo "unlinked $link"
+    fi
+  done
+  die "$name is a plugin ($(echo $parts)), and plugins-allowed.txt does not list it.
+A plugin can run code with no prompt from you. Read its hooks, servers and subagents.
+To accept it: add $name to plugins-allowed.txt, commit, then run bin/install.
+To reject an add: bin/vendor remove $name. To reject an update: git checkout -- vendor/$name third-party.tsv"
 }
 
 # compare_tree NAME REF -> 0 when vendor/NAME's committed tree equals upstream PATH at REF
@@ -101,6 +135,12 @@ Give the skill another NAME. To get a new copy of a vendored skill, use update."
     echo "removed $2"
     # the agents' links into vendor/NAME now dangle; install prunes them
     "$repo/bin/install" ;;
+  audit)
+    if [[ $# -ge 2 ]]; then
+      [[ -d $repo/vendor/$2 ]] || die "vendor/$2 does not exist"
+      exec "$repo/bin/audit" "$repo/vendor/$2"
+    fi
+    exec "$repo/bin/audit" "$repo/vendor" "$repo/skills" ;;
   check)
     for n in $(names); do
       compare_tree "$n" HEAD && echo "current  $n" || echo "UPSTREAM CHANGED  $n  (bin/vendor update $n, then git diff)"
@@ -110,5 +150,5 @@ Give the skill another NAME. To get a new copy of a vendored skill, use update."
       pinned=$(row "$n" | cut -f4)
       compare_tree "$n" "$pinned" && echo "pristine  $n" || echo "LOCALLY MODIFIED  $n"
     done ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

@@ -28,8 +28,13 @@ Adding:
 
 1. Find the skill's folder (the one holding `SKILL.md`) in the upstream GitHub repo, e.g. `skills/productivity/writing-for-agents` in `mattpocock/skills`.
 2. `bin/vendor add writing-for-agents mattpocock/skills skills/productivity/writing-for-agents`. NAME is the folder name it gets here and in the agents' skill dirs. Keep it equal to the `name:` in `SKILL.md`. `add` stops if NAME is already a skill in this repo or an agent's skill dir, or is in `builtin-skills.txt`.
-3. `git add vendor/NAME third-party.tsv && git diff --cached`. The files are new, so plain `git diff` shows nothing. Read all of it, scripts included.
+3. `git add vendor/NAME third-party.tsv && git diff --cached`. The files are new, so plain `git diff` shows nothing. Read all of it, scripts included. Start with the audit list that `add` printed.
 4. Commit, then `bin/install` to link it.
+
+Two checks guard against a skill that runs code or sends data without your knowledge:
+
+- **Audit.** `add` and `update` run `bin/audit` on the changed files. It lists plugin files, executables, binaries, network calls, secret reads, hidden text and phrases that address the model. `bin/vendor audit [NAME]` runs it on demand. It does not prove that a skill is safe: code written to hide its intent passes a pattern scan. It tells you where to read first.
+- **Plugin allowlist.** A skill with `.claude-plugin/`, `.codex-plugin/`, `hooks/hooks.json` or `.mcp.json` loads as a plugin, so it can run code with no prompt from you. `bin/install` links it only when `plugins-allowed.txt` lists it. If `add` or `update` turns an unlisted skill into a plugin, `bin/vendor` removes its links and stops. Add the name to `plugins-allowed.txt` only after you read its hooks, servers and subagents.
 
 Some skills are part of a plugin and use files outside their own folder, such as `${CLAUDE_PLUGIN_ROOT}/resources/` or the plugin's subagents. For those, vendor the whole repo with PATH `.`: `bin/vendor add egm google/elephant-goldfish-model .`. Claude Code loads the copy as a plugin (`egm@skills-dir`) with its skills and subagents. Codex finds the skills in its `skills/` dir. `vendor/.gitignore` re-includes every file, so that a global ignore rule such as `.vscode/` cannot drop a file from the copy.
 
