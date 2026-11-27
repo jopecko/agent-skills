@@ -20,5 +20,5 @@ security-and-hardening	addyosmani/agent-skills	skills/security-and-hardening	e99
 source-driven-development	addyosmani/agent-skills	skills/source-driven-development	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
 spec-driven-development	addyosmani/agent-skills	skills/spec-driven-development	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
 test-driven-development	addyosmani/agent-skills	skills/test-driven-development	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
-unslop	cursor/plugins	pstack/skills/unslop	2eaf46574b25cdf7ef8c849837099b866b7438ce
+unslop	cursor/plugins	pstack/skills/unslop	b7b93c36be9bcc36a74db438e0fd385d660bc559
 writing-for-agents	mattpocock/skills	skills/productivity/writing-for-agents	59db609eb1e18aaf59b63284d0e52255aff0c63c
