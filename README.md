@@ -31,6 +31,8 @@ Adding:
 3. `git add vendor/NAME third-party.tsv && git diff --cached`. The files are new, so plain `git diff` shows nothing. Read all of it, scripts included.
 4. Commit, then `bin/install` to link it.
 
+Some skills are part of a plugin and use files outside their own folder, such as `${CLAUDE_PLUGIN_ROOT}/resources/` or the plugin's subagents. For those, vendor the whole repo with PATH `.`: `bin/vendor add egm google/elephant-goldfish-model .`. Claude Code loads the copy as a plugin (`egm@skills-dir`) with its skills and subagents. Codex finds the skills in its `skills/` dir. `vendor/.gitignore` re-includes every file, so that a global ignore rule such as `.vscode/` cannot drop a file from the copy.
+
 Skills that say to install with `npx`: do not run the `npx` command. It runs unpinned code as you before you can read it, and its copy goes outside this repo. Most of these installers only copy a folder from a GitHub repo, so use `bin/vendor add` for that repo and folder. Some packages also install a CLI, an MCP server or a build step that the skill needs. For those:
 
 1. Read the package source first. `npm pack --ignore-scripts PKG` in an empty dir gets the files without running them.

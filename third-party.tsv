@@ -8,6 +8,7 @@ debugging-and-error-recovery	addyosmani/agent-skills	skills/debugging-and-error-
 deprecation-and-migration	addyosmani/agent-skills	skills/deprecation-and-migration	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
 documentation-and-adrs	addyosmani/agent-skills	skills/documentation-and-adrs	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
 doubt-driven-development	addyosmani/agent-skills	skills/doubt-driven-development	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
+egm	google/elephant-goldfish-model	.	46933754e63c0424daa9c270d7e0734245d79560
 idea-refine	addyosmani/agent-skills	skills/idea-refine	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
 incremental-implementation	addyosmani/agent-skills	skills/incremental-implementation	e997ac5b9a74eab332d5e9793bb38a38c8cfdd74
 interview-me	addyosmani/agent-skills	skills/interview-me	0b7d58acf9e0beaa50b6858ac6cf766923a75b4b
