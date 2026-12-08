@@ -3,3 +3,4 @@
 # Add a name only after you read its hooks, servers and subagents.
 asd-ste100
 egm
+workmux-status

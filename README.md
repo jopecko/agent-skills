@@ -54,7 +54,7 @@ Updating:
 
 The installed links point into this repo. An update is live when the files change. Only an added or removed skill needs `bin/install` again.
 
-A skill folder that holds `.claude-plugin/plugin.json` also loads in Claude Code as a plugin, `NAME@skills-dir`. Its `hooks/hooks.json` then runs in every Claude Code session. Codex does not read it. `asd-ste100` is one of these: its four hooks (`UserPromptSubmit`, `PreToolUse` on Bash, `PostToolUse`, `Stop`) are active. Before you add a skill, look for a plugin manifest. `claude plugin list` shows which plugins load.
+A skill folder that holds `.claude-plugin/plugin.json` also loads in Claude Code as a plugin, `NAME@skills-dir`. Its `hooks/hooks.json` then runs in every Claude Code session. Codex does not read it. `asd-ste100` is one of these: its four hooks (`UserPromptSubmit`, `PreToolUse` on Bash, `PostToolUse`, `Stop`) are active. `skills/workmux-status` is another: it has no upstream skill, only the five status hooks of the workmux Claude plugin, copied by hand. Compare them with upstream after a workmux upgrade. Before you add a skill, look for a plugin manifest. `claude plugin list` shows which plugins load.
 
 Keep local changes out of `vendor/`: `update` overwrites them. To customise a third-party skill, copy it into `skills/` under its own name and drop the vendored one.
 

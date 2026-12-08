@@ -1,0 +1,7 @@
+{
+  "name": "workmux-status",
+  "description": "Claude Code hooks that report agent status to workmux: working, waiting and done icons in tmux, the workmux dashboard and the sidebar. Copied from raine/workmux v0.1.286, .claude-plugin/plugin.json.",
+  "version": "0.1.286",
+  "repository": "https://github.com/raine/workmux",
+  "license": "MIT"
+}
