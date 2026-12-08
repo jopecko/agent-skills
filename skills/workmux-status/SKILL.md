@@ -1,6 +1,6 @@
 ---
 name: workmux-status
-description: workmux in a bare-repo layout where wt owns worktrees. Use when opening or closing a task's tmux window, reading agent status with workmux, or using the workmux dashboard.
+description: workmux in a bare-repo layout where wt owns worktrees. Use when opening or closing a task's tmux window, reading agent status with workmux, using the workmux dashboard, or reviewing a PR in its own window (wpr).
 ---
 
 `wt` creates and removes every worktree. workmux owns only the tmux windows and the agent status.
@@ -28,6 +28,22 @@ Worktrees come from `wt switch --create` and leave through `wt remove`, which de
 | `q` | Close the dashboard |
 
 The dashboard also has `m` (local merge), `r` (remove the worktree and its branch), `R` (remove merged or gone worktrees in bulk) and `X` (kill the agent). Use GitHub for merges and `wt remove` for worktrees, so `m`, `r` and `R` stay unused. `X` stops the agent at once, so use it only on the user's request.
+
+## Reviewing a PR
+
+The user's shell function `wpr <pr-number> [prompt...]` gives an open PR its own worktree and window, with `/code-review <pr-number>` (or the prompt) running in it. It is a shell function, so it is not available in a non-interactive Bash call. The same steps as commands:
+
+```sh
+path=$(command wt switch "pr:<pr-number>" --format json | jq -r '.path // empty')
+workmux open "$(basename "$path")" -p "/code-review <pr-number>"
+```
+
+- The worktree folder names the window, because a fork PR's local branch can differ from its head branch.
+- Each PR worktree is a new folder, so Claude asks once if the user trusts it. Workmux shows 🤖 while that question is open. Trusting the folder is the user's decision: tell them to answer it in the window.
+- Trust lets the checkout's own `.claude/` settings and hooks run. For a PR from outside the user's team, run `/code-review <pr-number>` in `main/`, which reads the PR through `gh`.
+- `wpr` works only on open PRs. A merged PR's branch is usually gone from GitHub.
+
+To clean up, run `workmux close <worktree-folder>`, then `wt remove -D <branch>`. Without `-D`, `wt remove` keeps the local branch of a PR that is not merged.
 
 ## Closing
 
