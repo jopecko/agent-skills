@@ -1,6 +1,6 @@
 ---
 name: workmux-status
-description: workmux in a bare-repo layout where wt owns worktrees. Use when opening or closing a task's tmux window, reading agent status with workmux, using the workmux dashboard, or reviewing a PR in its own window (wpr).
+description: workmux in a bare-repo layout where wt owns worktrees. Use when opening or closing a task's tmux window, cleaning up merged worktrees, reading agent status with workmux, using the workmux dashboard, or reviewing a PR in its own window (wpr).
 ---
 
 `wt` creates and removes every worktree. workmux owns only the tmux windows and the agent status.
@@ -12,7 +12,7 @@ description: workmux in a bare-repo layout where wt owns worktrees. Use when ope
 | Close a task's window | `workmux close <branch>`, run before `wt remove` |
 | See worktrees, windows and agent status | `workmux list` |
 
-Worktrees come from `wt switch --create` and leave through `wt remove`, which detects squash merges. Merges happen on GitHub. So `workmux add`, `workmux merge` and `workmux remove` stay unused here.
+Worktrees come from `wt switch --create` and leave through `wt remove`. Merges happen on GitHub. So `workmux add`, `workmux merge` and `workmux remove` stay unused here.
 
 ## Dashboard
 
@@ -31,11 +31,11 @@ The dashboard also has `m` (local merge), `r` (remove the worktree and its branc
 
 ## Reviewing a PR
 
-The user's shell function `wpr <pr-number> [prompt...]` gives an open PR its own worktree and window, with `/code-review <pr-number>` (or the prompt) running in it. It is a shell function, so it is not available in a non-interactive Bash call. The same steps as commands:
+The user's shell function `wpr <pr-number> [prompt...]` gives an open PR its own worktree and window, with a read-only review (or the prompt) running in it. The default prompt runs `/code-review <pr-number>` and tells the agent to draft comments only: no edits, no commits, no offer to apply fixes. It is a shell function, so it is not available in a non-interactive Bash call. The same steps as commands:
 
 ```sh
 path=$(command wt switch "pr:<pr-number>" --format json | jq -r '.path // empty')
-workmux open "$(basename "$path")" -p "/code-review <pr-number>"
+workmux open "$(basename "$path")" -p "Review PR <pr-number>. A teammate wrote it, so this session is read-only: do not edit files, commit, push, or offer to apply fixes. Run /code-review <pr-number>, verify each finding, then draft inline comments for me to approve. Do not post them."
 ```
 
 - The worktree folder names the window, because a fork PR's local branch can differ from its head branch.
@@ -48,6 +48,14 @@ To clean up, run `workmux close <worktree-folder>`, then `wt remove -D <branch>`
 ## Closing
 
 Run `workmux close` from outside the task window: run inside it, it closes the window that runs the command. After `wt remove`, `workmux close` cannot find the worktree, so close first.
+
+## Cleaning up merged worktrees
+
+1. Get every PR state in one call, any author: `gh pr list --state all --limit 300 --json headRefName,number,state,author`. Match each worktree branch from `workmux list` to its PR.
+2. Remove a worktree only when its PR is merged or closed, `git -C <path> status --porcelain` is empty, and `workmux list` shows no working agent. List the rest with the reason you kept each one: an open PR, no PR, uncommitted changes, or unpushed commits. Ask before you remove any of them.
+3. For a row with a window (MUX ✓), run `workmux close <worktree-folder>` first.
+4. Remove them all in one call: `wt remove --foreground <branch>...`.
+5. `wt remove` keeps a branch when main does not hold the same content. A squash-merged branch can look unmerged when main later changed the same files. When the branch's PR is merged, delete it with `git branch -D <branch>`. GitHub keeps the PR head ref.
 
 ## Status hooks
 
