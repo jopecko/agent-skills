@@ -68,9 +68,27 @@ a second copy of the same answer on the reader's screen:
 Full rules, both modes, and the four layer conflicts: load the asd-ste100 skill.
 </asd-ste100-standing-rule>""".format(runner=RUNNER, lint=LINT)
 
+POINTER = """<asd-ste100-standing-rule>
+ASD-STE100 still governs this reply (rule card sent earlier in this session).
+If the card is no longer in context, load the asd-ste100 skill.
+</asd-ste100-standing-rule>"""
+
 
 def key_for(session):
     return hashlib.sha1((session or "none").encode()).hexdigest()[:16]
+
+
+def card_or_pointer(session):
+    """The full card costs about 500 words of context on every turn, so send it
+    once per session and a pointer after that."""
+    marker = os.path.join(STATE, "{}.carded".format(key_for(session)))
+    if os.path.exists(marker):
+        return POINTER
+    try:
+        open(marker, "w").close()
+    except OSError:
+        pass
+    return CARD
 
 
 def feedback(session):
@@ -118,7 +136,7 @@ def main():
             fh.write("0")
     except Exception:
         pass
-    parts = [CARD]
+    parts = [card_or_pointer(session)]
     warn = feedback(session)
     if warn:
         parts.append(warn)
