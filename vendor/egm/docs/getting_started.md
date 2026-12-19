@@ -70,7 +70,9 @@ The "core" workflow looks like:
     validate its completeness, clarity, self-containment, and readiness.
 
     This will provide *a lot* of feedback by design. Take what you think is
-    relevant. Ignore the rest.
+    relevant. Ignore the rest. A review of all five stages runs at least 10
+    reviewer subagents, which takes time and tokens; see
+    [What does a review cost, and how long does it take?](faq.md#q-what-does-a-review-cost-and-how-long-does-it-take).
 
 4.  **Human Review**: Send a Pull Request with your design to another human. EGM
     does not replace human oversight, but encourages it. Human reviews are
@@ -125,7 +127,7 @@ subagents; without them, stop and use a supported application.
 
 For a usage question the guides do not answer, use
 [Discussions Q&A](https://github.com/google/elephant-goldfish-model/discussions/categories/q-a).
-For a failure, [open an issue](https://github.com/google/elephant-goldfish-model/issues/new?template=bug_report.md)
+For a failure, [open an issue](https://github.com/google/elephant-goldfish-model/issues/new?template=bug_report.yml)
 with the application version, EGM version or commit, command, and error.
 Remove secrets and private project content from any logs.
 

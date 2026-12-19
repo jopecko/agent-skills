@@ -3,10 +3,8 @@
 You are assisting development in the EGM repository.
 
 Before opening an issue or posting GitHub feedback, follow the
-[contributor guidance](CONTRIBUTING.md#issues-and-review-comments).
-When filing through the CLI or API, use the matching
-[issue template](.github/ISSUE_TEMPLATE), explicitly set its native issue
-type, and read back the title, type, and body after creation.
+[contributor guidance](CONTRIBUTING.md#issues-and-review-comments) and the
+[issue intake rules](#issue-intake) below.
 
 ## Contribution Boundaries
 
@@ -24,10 +22,10 @@ type, and read back the title, type, and body after creation.
   * `Bug Fix / Minor Patch` (non-test diff `<= 100` lines and `< 3` core files in
     `skills/` or `agents/`; no design doc required, but please update an existing
     design if appropriate).
-  * `Feature / Architectural Change — Stage 1: Design Doc PR` (requires an aligned
+  * `Feature / Architectural Change -- Stage 1: Design Doc PR` (requires an aligned
     issue with `design-ready`, uses `Refs #<issue>`, and adds
     `docs/designs/<name>.md` + updates `docs/designs/README.md`).
-  * `Feature / Architectural Change — Stage 2: Implementation PR` (requires an
+  * `Feature / Architectural Change -- Stage 2: Implementation PR` (requires an
     aligned issue with `pr-ready` and a merged
     `docs/designs/<name>.md`).
 * **Stacks and Labels**: Do not wait for `design-ready` or `pr-ready` before you
@@ -56,3 +54,18 @@ type, and read back the title, type, and body after creation.
 * **Clear Change Summary**: In every pull request, explicitly list all key changes
   made and why. For feature proposals, define clear in-scope Goals and out-of-scope
   Non-Goals in the checked-in EGM design document (`docs/designs/<name>.md`).
+
+## Issue Intake
+
+* **Required Fields**: Each form in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE)
+  marks the fields triage needs as required. When filing through the CLI or API,
+  use the matching form's field labels as headings and fill each required field.
+  Remove secrets and private project data from supporting evidence.
+* **Verify Native Type**: Each form sets a native issue type (`Bug`, `Feature`,
+  `Task`). Explicitly set the matching native issue type when filing through the
+  CLI or API, then read the title, type, and body back after creation. Report
+  any permission failure if you cannot set the type.
+* **Request Specific Gaps**: When an issue lacks a required field, comment naming
+  the exact missing field and what would satisfy it. Do not restate the whole form.
+* **No Auto Closure**: Never close, lock, or mark an issue as not planned because
+  fields are missing or it looks like a duplicate. Maintainers decide closure.

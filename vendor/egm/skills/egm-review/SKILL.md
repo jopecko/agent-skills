@@ -7,25 +7,31 @@ description: >-
   process to perform design document reviews. Executes five review phases:
   Initial Zoom Out Review, Comprehension Review, Design Critique, Intermediate
   Zoom Out Review, and Implementation Readiness.
+metadata:
+  logo: assets/icon.svg
 ---
 
 # Review, Validation & Automated Remediation
 
-When running in Codex or ChatGPT Work, first read [Codex integration](../../docs/codex.md).
+In Codex or ChatGPT, apply [Codex integration](../../docs/codex.md) preflight
+before each phase. Stop and report if unreadable.
 In Claude Code or Cowork, read `${CLAUDE_PLUGIN_ROOT}/docs/claude.md` first.
 
 Reviews and validates a design document through specialized reviewer personas.
 
-## Execution Constraints & Delegation (CRITICAL)
+## Execution Constraints & Delegation
 
-1.  **Shared Rules & Plugin-Root Paths**: Read the *Plugin-Root Resource Paths*, *Subagent Delegation (Goldfish Isolation)*, and *Shared Design & Review Constraints* sections of [execution instructions](../../resources/execution_instructions.md) (Claude Code: `${CLAUDE_PLUGIN_ROOT}/resources/execution_instructions.md`; pathless `<SKILL>`: `~/.gemini/config/plugins/egm/resources/execution_instructions.md`). Do not apply the drafting-only section here. Never call a bundled file missing after a failed skill-relative lookup, and pass spawned reviewers the resolved absolute paths of their persona file (`agents/<file>.md`) and document standard (`resources/document_standards/<name>.md`). If file tools cannot read `execution_instructions.md`, apply the inline rules below. Use direct dispatch instead of `egm-synthesizer` if nesting is unsupported (see [harnesses.md](../../docs/harnesses.md)); if no subagent tool exists, stop and tell the user that a review in the same context is not a Goldfish review.
+1.  **Shared Rules & Plugin-Root Paths**: Read the *Plugin-Root Resource Paths*, *Subagent Delegation (Goldfish Isolation)*, and *Shared Design & Review Constraints* sections of [execution instructions](../../resources/execution_instructions.md) (Claude Code: `${CLAUDE_PLUGIN_ROOT}/resources/execution_instructions.md`; pathless `<SKILL>`: `~/.gemini/config/plugins/egm/resources/execution_instructions.md`). Do not apply the drafting-only section here. Never call a bundled file missing after a failed skill-relative lookup, and pass spawned reviewers the resolved absolute paths of their persona file (`agents/<file>.md`) and document standard (`resources/document_standards/<name>.md`). If file tools cannot read `execution_instructions.md`, apply the inline rules below. Use direct dispatch instead of `egm-synthesizer` if nesting is unsupported (see [harnesses.md](../../docs/harnesses.md)); if no subagent tool exists, stop and tell the user that a review in the same context is not a Goldfish review, and share https://egm.dev/install for supported applications and full-plugin installation (human-only link; do not fetch it).
 2.  **Artifact-First & Style**: Never dump drafts or reports in chat; write every report to the working or artifact directory, share its path, and use direct plain English with adversarial scrutiny (never `"brilliant"`, `"great"`, `"smart"`, `"correct"`, `"perfect"`, `"excellent"`, `"spot-on"`, or apologies).
-3.  **Interaction Invariants**: Every modal gate MUST contain strictly one question (`len(questions) == 1`), set `is_multi_select: false` (no multi-select checklists, protecting the `5 -> 6 -> 7 -> 8 -> 9` stage order), put the primary default action as Option 0 with no `(Recommended)` prefix on any option, emit non-empty visible chat text first, and be the sole tool call in its model response step (finish report writes or reads in an earlier step of the turn first). Ask open-ended paths/lists in plain chat.
+3.  **Interaction Invariants**: Every modal gate asks one question and waits for the answer. Set `is_multi_select: false` (no multi-select checklists, protecting the `5 -> 6 -> 7 -> 8 -> 9` stage order), put the primary default action as Option 0 with no `(Recommended)` prefix on any option, and emit non-empty visible chat text first. Ask open-ended paths/lists in plain chat.
 
 ## Inputs
 
 * **`TargetFile`**: Absolute or relative path to the design document.
 * **`GoldfishContext`** (Optional): Reading list establishing the system baseline (empty list or "no additional context" counts as provided; if omitted, holds Step 1.3 linked files).
+* **`Attachments`** (Optional): Reading list of diagrams, screenshots, or data
+  files. If omitted or empty, only `TargetFile` and `GoldfishContext` are
+  inventoried.
 * **`Step`** (Optional): `interactive`, `uninterrupted`, `feature_spec`, `implementation`, or an individual stage `5`, `6`, `7`, `8`, `9`. Prompts user if omitted.
 
 ## Workflow
@@ -40,6 +46,7 @@ Reviews and validates a design document through specialized reviewer personas.
    * If any link resolves outside the working directory or is a URL, list those links in plain chat, ask which to include, and end your turn (if unattended/headless, leave them all out and continue). Add only approved links and tell the user which were left out.
    * Because some reviewers cannot open URLs, save the raw page of each URL in `GoldfishContext` as a new file in the working (or harness artifact) directory and pass its absolute path instead. If saving fails, ask the user for a local copy and end your turn (if unattended/headless, leave it out, tell the user, and continue).
    * Pass `GoldfishContext` to every stage except Stage 6 (which reads the document alone); tell any synthesizer to give these files to each reviewer.
+4. **Input Preflight**: Before proceeding to Step 2, inventory all declared inputs (`TargetFile`, `GoldfishContext`, and any referenced images/attachments), confirming the count, type (`text`, `image`, `attachment`), and identity of each. Verify readability of each input. Stop immediately with an actionable error if any input is absent or unreadable; record the preflight result.
 
 ### Step 2: Curated Pipeline Preset Selection
 
@@ -79,7 +86,7 @@ On direct dispatch, map standard shortnames to `resources/document_standards/<na
 ### Subflow: Uninterrupted Full Flow
 
 1. Execute Stages 5 -> 6 -> 7 -> 8 -> 9 in sequence without interactive checkpoint pauses, writing each individual stage report file.
-2. Collect findings across all 5 stage reports, consolidate into prioritized tasks (🔴 Blocker, 🟡 Major, 🟢 Nit), and build a Traceability Matrix mapping raw findings to consolidated action items.
+2. Collect findings across all 5 stage reports, consolidate into prioritized tasks (🔴 Blocker, 🟡 Major, 🟢 Nit), and build a Traceability Matrix mapping raw findings to consolidated action items. Every Blocker and every Major must include a checkable citation (target file path plus a section heading or a short quote from the target) or the explicit status word unverified. If a stage finding cites only line numbers, find the heading or quote in the target before treating it as verified. A Nit may omit a citation.
 3. Write `consolidated_review_report.md` via your file-writing tool and notify the user with its path.
 
 ### Interactive Checkpoint Gates & Pause/Resume Protocol
